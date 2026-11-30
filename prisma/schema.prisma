@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum SubStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+}
+
+enum Level {
+  PRIMARY
+  OLEVEL
+  ALEVEL
+}
+
+enum ContentType {
+  VIDEO
+  TEXT
+}
+
+enum PayMethod {
+  MTN_MOMO
+  AIRTEL_MONEY
+}
+
+enum PayStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  passwordHash  String
+  name          String
+  role          Role             @default(STUDENT)
+  createdAt     DateTime         @default(now())
+  subscriptions Subscription[]
+  aiQueries     AiQuery[]
+  payments      PaymentRequest[]
+}
+
+model Subscription {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    SubStatus @default(PENDING)
+  startDate DateTime  @default(now())
+  endDate   DateTime
+
+  @@index([userId])
+}
+
+model PastPaper {
+  id        String  @id @default(cuid())
+  title     String
+  level     Level
+  subject   String
+  year      Int
+  fileUrl   String
+  isFree    Boolean @default(false)
+  downloads Int     @default(0)
+}
+
+model ElearningLesson {
+  id          String      @id @default(cuid())
+  title       String
+  level       Level
+  subject     String
+  contentType ContentType
+  contentUrl  String
+  description String      @default("")
+}
+
+model AiQuery {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl     String?
+  questionText String
+  answerText   String
+  chatId       String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, chatId])
+}
+
+model PaymentRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount        Int
+  method        PayMethod @default(MTN_MOMO)
+  screenshotUrl String
+  status        PayStatus @default(PENDING)
+  createdAt     DateTime  @default(now())
+
+  @@index([status])
+}
